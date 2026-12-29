@@ -1,0 +1,156 @@
+{
+  "nodes": {
+    "unet": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "clip": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "vae": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+      }
+    },
+    "source": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "encode": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "prompt": "",
+        "negative_prompt": "",
+        "resolution": 0,
+        "targets": 1,
+        "clip": [
+          "clip",
+          0
+        ],
+        "images.image_1": [
+          "source",
+          0
+        ],
+        "vae": [
+          "vae",
+          0
+        ]
+      }
+    },
+    "cache": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": [
+          "unet",
+          0
+        ],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "sample": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 0,
+        "steps": 25,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "model": [
+          "cache",
+          0
+        ],
+        "positive": [
+          "encode",
+          0
+        ],
+        "negative": [
+          "encode",
+          1
+        ],
+        "latent_image": [
+          "latent",
+          0
+        ]
+      }
+    },
+    "decode": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "sample",
+          0
+        ],
+        "vae": [
+          "vae",
+          0
+        ]
+      }
+    },
+    "save": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "edit",
+        "images": [
+          "decode",
+          0
+        ]
+      }
+    },
+    "latent": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 2336,
+        "height": 1984,
+        "batch_size": 1
+      }
+    }
+  },
+  "bindings": {
+    "image": [
+      "source",
+      "image"
+    ],
+    "prompt": [
+      "encode",
+      "prompt"
+    ],
+    "seed": [
+      "sample",
+      "seed"
+    ],
+    "steps": [
+      "sample",
+      "steps"
+    ],
+    "resolution": [
+      "encode",
+      "resolution"
+    ],
+    "kv_cache_dtype": [
+      "cache",
+      "dtype"
+    ],
+    "width": [
+      "latent",
+      "width"
+    ],
+    "height": [
+      "latent",
+      "height"
+    ]
+  },
+  "output": "save"
+}
